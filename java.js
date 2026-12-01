@@ -53,14 +53,144 @@ document.addEventListener('DOMContentLoaded', () => {
   const ano = document.getElementById('ano');
   if (ano) ano.textContent = new Date().getFullYear();
 
-  /* ---------- Formulário -> WhatsApp ---------- */
+  /* ---------- Elementos do cálculo ---------- */
   const form = document.getElementById('formReserva');
   const msg = document.getElementById('formMsg');
+  const selectCarro = document.getElementById('categoria');
+  const campoRetirada = document.getElementById('retirada');
+  const campoDevolucao = document.getElementById('devolucao');
 
+  const resumo = document.getElementById('resumo');
+  const resumoCarro = document.getElementById('resumoCarro');
+  const resumoDiaria = document.getElementById('resumoDiaria');
+  const resumoDias = document.getElementById('resumoDias');
+  const resumoTotal = document.getElementById('resumoTotal');
+
+  /* Preços lidos dos próprios cards (fonte única) */
+  const PRECOS = {};
+  document.querySelectorAll('.card[data-carro][data-diaria]').forEach(card => {
+    PRECOS[card.dataset.carro] = Number(card.dataset.diaria) || 0;
+  });
+
+  const formatarBRL = (valor) => valor.toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  });
+
+  /* Data mínima = hoje (fuso local do visitante) */
+  const hojeISO = () => {
+    const agora = new Date();
+    const local = new Date(agora.getTime() - agora.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 10);
+  };
+
+  /* Converte "AAAA-MM-DD" em data local, sem erro de fuso */
+  const paraData = (iso) => {
+    if (!iso) return null;
+    const [a, m, d] = iso.split('-').map(Number);
+    if (!a || !m || !d) return null;
+    return new Date(a, m - 1, d);
+  };
+
+  /* Diárias: mesmo dia = 1; datas invertidas = 0 (inválido) */
+  const calcularDias = (retirada, devolucao) => {
+    const ini = paraData(retirada);
+    const fim = paraData(devolucao);
+    if (!ini || !fim) return 0;
+
+    const diff = Math.round((fim - ini) / 86400000);
+    if (diff < 0) return 0;
+    return Math.max(1, diff);
+  };
+
+  /* ---------- Resumo em tempo real ---------- */
+  const calcularTotal = () => {
+    if (!resumo) return null;
+
+    const carro = selectCarro ? selectCarro.value : '';
+    const diaria = PRECOS[carro];
+    const dias = calcularDias(
+      campoRetirada ? campoRetirada.value : '',
+      campoDevolucao ? campoDevolucao.value : ''
+    );
+
+    if (!diaria || !dias) {
+      resumo.hidden = true;
+      return null;
+    }
+
+    const total = diaria * dias;
+
+    resumoCarro.textContent = carro;
+    resumoDiaria.textContent = `${formatarBRL(diaria)} /dia`;
+    resumoDias.textContent = dias === 1 ? '1 diária' : `${dias} diárias`;
+    resumoTotal.textContent = formatarBRL(total);
+    resumo.hidden = false;
+
+    return { carro, diaria, dias, total };
+  };
+
+  /* ---------- Botões "Selecionar e calcular" dos cards ---------- */
+  const botoesCarro = document.querySelectorAll('.card__select');
+
+  const marcarSelecionado = (carro) => {
+    botoesCarro.forEach(botao => {
+      const ativo = botao.dataset.carro === carro;
+      botao.classList.toggle('is-selected', ativo);
+      botao.textContent = ativo ? 'Selecionado ✓' : 'Selecionar e calcular';
+      botao.setAttribute('aria-pressed', String(ativo));
+    });
+  };
+
+  botoesCarro.forEach(botao => {
+    botao.setAttribute('aria-pressed', 'false');
+    botao.addEventListener('click', () => {
+      const carro = botao.dataset.carro;
+      if (selectCarro) selectCarro.value = carro;
+      marcarSelecionado(carro);
+      calcularTotal();
+
+      const alvo = document.getElementById('contato');
+      if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      if (campoRetirada && !campoRetirada.value) {
+        setTimeout(() => campoRetirada.focus({ preventScroll: true }), 500);
+      }
+    });
+  });
+
+  if (selectCarro) {
+    selectCarro.addEventListener('change', () => {
+      marcarSelecionado(selectCarro.value);
+      calcularTotal();
+    });
+  }
+
+  /* ---------- Datas: mínimo e recálculo ---------- */
+  if (campoRetirada && campoDevolucao) {
+    const hoje = hojeISO();
+    campoRetirada.min = hoje;
+    campoDevolucao.min = hoje;
+
+    campoRetirada.addEventListener('change', () => {
+      if (!campoRetirada.value) return;
+      campoDevolucao.min = campoRetirada.value;
+      if (campoDevolucao.value && campoDevolucao.value < campoRetirada.value) {
+        campoDevolucao.value = '';
+      }
+      calcularTotal();
+    });
+
+    campoDevolucao.addEventListener('change', calcularTotal);
+  }
+
+  /* ---------- Formulário -> WhatsApp ---------- */
   const formatarData = (valor) => {
     if (!valor) return '-';
-    const [ano, mes, dia] = valor.split('-');
-    return `${dia}/${mes}/${ano}`;
+    const [a, m, d] = valor.split('-');
+    return `${d}/${m}/${a}`;
   };
 
   if (form) {
@@ -76,32 +206,49 @@ document.addEventListener('DOMContentLoaded', () => {
       const obs = (dados.get('obs') || '').trim();
 
       if (!nome || !retirada || !devolucao || !categoria) {
-        msg.textContent = 'Preencha nome, datas e categoria para continuar.';
+        msg.textContent = 'Preencha nome, carro e datas para continuar.';
         msg.classList.add('is-error');
         return;
       }
 
-      if (new Date(devolucao) < new Date(retirada)) {
+      if (retirada < hojeISO()) {
+        msg.textContent = 'A data de retirada não pode ser no passado.';
+        msg.classList.add('is-error');
+        return;
+      }
+
+      if (devolucao < retirada) {
         msg.textContent = 'A data de devolução não pode ser anterior à retirada.';
         msg.classList.add('is-error');
         return;
       }
 
-      const texto = [
+      const calculo = calcularTotal();
+      const linhas = [
         'Olá, E&M Mobility! Quero fazer uma reserva.',
         '',
         `Nome: ${nome}`,
-        `Categoria: ${categoria}`,
+        `Carro: ${categoria}`,
         `Retirada: ${formatarData(retirada)}`,
-        `Devolucao: ${formatarData(devolucao)}`,
-        obs ? `Observacoes: ${obs}` : ''
-      ].filter(Boolean).join('\n');
+        `Devolucao: ${formatarData(devolucao)}`
+      ];
 
+      if (calculo) {
+        linhas.push(`Diarias: ${calculo.dias}`);
+        linhas.push(`Total estimado: ${formatarBRL(calculo.total)}`);
+      }
+
+      if (obs) linhas.push(`Observacoes: ${obs}`);
+
+      const texto = linhas.filter(Boolean).join('\n');
       const url = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
       window.open(url, '_blank', 'noopener');
 
       msg.textContent = 'Abrimos o WhatsApp com sua solicitação.';
       form.reset();
+      campoDevolucao.min = hojeISO();
+      if (resumo) resumo.hidden = true;
+      marcarSelecionado('');
     });
   }
 });
