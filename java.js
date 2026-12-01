@@ -70,6 +70,33 @@ document.addEventListener('DOMContentLoaded', () => {
   const barraTotalValor = document.getElementById('barraTotalValor');
   const barraTotalDetalhe = document.getElementById('barraTotalDetalhe');
 
+  /* ---------- Utilidades de data (todas em fuso local) ---------- */
+  const MESES = [
+    'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+    'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'
+  ];
+
+  const dois = (n) => String(n).padStart(2, '0');
+
+  const paraISO = (data) => `${data.getFullYear()}-${dois(data.getMonth() + 1)}-${dois(data.getDate())}`;
+
+  const hojeISO = () => paraISO(new Date());
+
+  const paraData = (iso) => {
+    if (!iso) return null;
+    const [a, m, d] = iso.split('-').map(Number);
+    if (!a || !m || !d) return null;
+    return new Date(a, m - 1, d);
+  };
+
+  const paraBR = (iso) => {
+    const data = paraData(iso);
+    if (!data) return '';
+    return `${dois(data.getDate())}/${dois(data.getMonth() + 1)}/${data.getFullYear()}`;
+  };
+
+  const isoDe = (campo) => (campo && campo.dataset.iso) ? campo.dataset.iso : '';
+
   const formatarBRL = (valor) => valor.toLocaleString('pt-BR', {
     style: 'currency',
     currency: 'BRL',
@@ -84,27 +111,229 @@ document.addEventListener('DOMContentLoaded', () => {
     const diaria = Number(card.dataset.diaria) || 0;
     PRECOS[carro] = diaria;
 
-    /* Sincroniza o preço exibido no card com o valor usado no cálculo */
     const alvo = card.querySelector('.card__preco strong');
     if (alvo && diaria) alvo.textContent = formatarBRL(diaria);
   });
 
-  /* Data mínima = hoje (fuso local do visitante) */
-  const hojeISO = () => {
-    const agora = new Date();
-    const local = new Date(agora.getTime() - agora.getTimezoneOffset() * 60000);
-    return local.toISOString().slice(0, 10);
+  /* ---------- "Tirar dúvida" por carro ---------- */
+  document.querySelectorAll('.card__duvida').forEach(link => {
+    const carro = link.dataset.carro;
+    if (!carro) return;
+    const texto = `Olá, E&M Mobility! Quero saber mais sobre o ${carro}.`;
+    link.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
+  });
+
+  /* ---------- FAQ: um item aberto por vez ---------- */
+  const faqItens = document.querySelectorAll('#faq details');
+  faqItens.forEach(item => {
+    item.addEventListener('toggle', () => {
+      if (!item.open) return;
+      faqItens.forEach(outro => {
+        if (outro !== item) outro.open = false;
+      });
+    });
+  });
+
+  /* ---------- Calendário em português ---------- */
+  const calendario = document.createElement('div');
+  calendario.className = 'calendario';
+  calendario.hidden = true;
+  calendario.setAttribute('role', 'dialog');
+  calendario.setAttribute('aria-label', 'Calendário');
+  calendario.innerHTML = `
+    <div class="calendario__topo">
+      <button type="button" class="calendario__nav" data-nav="-1" aria-label="Mês anterior">&#8249;</button>
+      <span class="calendario__mes"></span>
+      <button type="button" class="calendario__nav" data-nav="1" aria-label="Próximo mês">&#8250;</button>
+    </div>
+    <div class="calendario__semana" aria-hidden="true">
+      <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+    </div>
+    <div class="calendario__grid"></div>
+    <div class="calendario__rodape">
+      <button type="button" class="calendario__acao" data-acao="hoje">Hoje</button>
+      <button type="button" class="calendario__acao" data-acao="limpar">Limpar</button>
+    </div>
+  `;
+  document.body.appendChild(calendario);
+
+  const elMes = calendario.querySelector('.calendario__mes');
+  const elGrid = calendario.querySelector('.calendario__grid');
+  const elPrev = calendario.querySelector('[data-nav="-1"]');
+  const elNext = calendario.querySelector('[data-nav="1"]');
+
+  let campoAtivo = null;
+  let mesRef = new Date();
+  mesRef.setDate(1);
+
+  const atualizarMinimos = () => {
+    const hoje = hojeISO();
+    if (campoRetirada) campoRetirada.dataset.min = hoje;
+    if (campoDevolucao) campoDevolucao.dataset.min = isoDe(campoRetirada) || hoje;
   };
 
-  /* Converte "AAAA-MM-DD" em data local, sem erro de fuso */
-  const paraData = (iso) => {
-    if (!iso) return null;
-    const [a, m, d] = iso.split('-').map(Number);
-    if (!a || !m || !d) return null;
-    return new Date(a, m - 1, d);
+  const renderCalendario = () => {
+    if (!campoAtivo) return;
+
+    const minISO = campoAtivo.dataset.min || '';
+    const atualISO = isoDe(campoAtivo);
+    const hoje = hojeISO();
+
+    const anoMes = mesRef.getFullYear();
+    const mes = mesRef.getMonth();
+
+    elMes.textContent = `${MESES[mes]} de ${anoMes}`;
+    elGrid.innerHTML = '';
+
+    const primeiroDiaSemana = new Date(anoMes, mes, 1).getDay();
+    const totalDias = new Date(anoMes, mes + 1, 0).getDate();
+
+    for (let i = 0; i < primeiroDiaSemana; i++) {
+      elGrid.appendChild(document.createElement('span'));
+    }
+
+    for (let dia = 1; dia <= totalDias; dia++) {
+      const data = new Date(anoMes, mes, dia);
+      const iso = paraISO(data);
+
+      const botao = document.createElement('button');
+      botao.type = 'button';
+      botao.className = 'calendario__dia';
+      botao.textContent = String(dia);
+      botao.dataset.iso = iso;
+      botao.setAttribute('aria-label', `${dia} de ${MESES[mes]} de ${anoMes}`);
+
+      if (minISO && iso < minISO) botao.disabled = true;
+      if (iso === hoje) botao.classList.add('is-hoje');
+      if (iso === atualISO) botao.classList.add('is-selecionado');
+
+      botao.addEventListener('click', () => selecionarData(iso));
+      elGrid.appendChild(botao);
+    }
+
+    const ultimoDiaMesAnterior = paraISO(new Date(anoMes, mes, 0));
+    elPrev.disabled = Boolean(minISO) && ultimoDiaMesAnterior < minISO;
   };
 
-  /* Diárias: mesmo dia = 1; datas invertidas = 0 (inválido) */
+  const posicionarCalendario = () => {
+    if (!campoAtivo) return;
+
+    const r = campoAtivo.getBoundingClientRect();
+    const largura = calendario.offsetWidth;
+    const altura = calendario.offsetHeight;
+    const margem = 12;
+
+    let left = r.left;
+    let top = r.bottom + 8;
+
+    if (left + largura > window.innerWidth - margem) left = window.innerWidth - largura - margem;
+    if (left < margem) left = margem;
+
+    if (top + altura > window.innerHeight - margem) {
+      const acima = r.top - altura - 8;
+      top = acima >= margem ? acima : Math.max(margem, window.innerHeight - altura - margem);
+    }
+
+    calendario.style.left = `${Math.round(left)}px`;
+    calendario.style.top = `${Math.round(top)}px`;
+  };
+
+  const abrirCalendario = (campo) => {
+    campoAtivo = campo;
+    atualizarMinimos();
+
+    const base = paraData(isoDe(campo)) || paraData(campo.dataset.min) || new Date();
+    mesRef = new Date(base.getFullYear(), base.getMonth(), 1);
+
+    renderCalendario();
+    calendario.hidden = false;
+    posicionarCalendario();
+  };
+
+  const fecharCalendario = () => {
+    calendario.hidden = true;
+    campoAtivo = null;
+  };
+
+  const selecionarData = (iso) => {
+    if (!campoAtivo) return;
+
+    const campo = campoAtivo;
+    campo.dataset.iso = iso;
+    campo.value = paraBR(iso);
+
+    fecharCalendario();
+    campo.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+
+  const limparCampo = () => {
+    if (!campoAtivo) return;
+    const campo = campoAtivo;
+    delete campo.dataset.iso;
+    campo.value = '';
+    fecharCalendario();
+    campo.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+
+  elPrev.addEventListener('click', () => {
+    mesRef = new Date(mesRef.getFullYear(), mesRef.getMonth() - 1, 1);
+    renderCalendario();
+    posicionarCalendario();
+  });
+
+  elNext.addEventListener('click', () => {
+    mesRef = new Date(mesRef.getFullYear(), mesRef.getMonth() + 1, 1);
+    renderCalendario();
+    posicionarCalendario();
+  });
+
+  calendario.querySelector('[data-acao="hoje"]').addEventListener('click', () => {
+    const hoje = hojeISO();
+    const minISO = campoAtivo ? (campoAtivo.dataset.min || '') : '';
+    if (minISO && hoje < minISO) return;
+    selecionarData(hoje);
+  });
+
+  calendario.querySelector('[data-acao="limpar"]').addEventListener('click', limparCampo);
+
+  [campoRetirada, campoDevolucao].forEach(campo => {
+    if (!campo) return;
+    campo.classList.add('date-field');
+    campo.addEventListener('click', () => {
+      if (campoAtivo === campo && !calendario.hidden) {
+        fecharCalendario();
+      } else {
+        abrirCalendario(campo);
+      }
+    });
+    campo.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        abrirCalendario(campo);
+      }
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (calendario.hidden) return;
+    const dentro = calendario.contains(e.target);
+    const noCampo = e.target === campoRetirada || e.target === campoDevolucao;
+    if (!dentro && !noCampo) fecharCalendario();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !calendario.hidden) fecharCalendario();
+  });
+
+  window.addEventListener('resize', () => {
+    if (!calendario.hidden) posicionarCalendario();
+  });
+
+  window.addEventListener('scroll', () => {
+    if (!calendario.hidden) fecharCalendario();
+  }, { passive: true });
+
+  /* ---------- Cálculo de diárias ---------- */
   const calcularDias = (retirada, devolucao) => {
     const ini = paraData(retirada);
     const fim = paraData(devolucao);
@@ -117,14 +346,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const textoDias = (dias) => dias === 1 ? '1 diária' : `${dias} diárias`;
 
-  /* ---------- Resumo + barra fixa ---------- */
   const calcularTotal = () => {
     const carro = selectCarro ? selectCarro.value : '';
     const diaria = PRECOS[carro];
-    const dias = calcularDias(
-      campoRetirada ? campoRetirada.value : '',
-      campoDevolucao ? campoDevolucao.value : ''
-    );
+    const dias = calcularDias(isoDe(campoRetirada), isoDe(campoDevolucao));
 
     const valido = Boolean(diaria) && dias > 0;
 
@@ -177,7 +402,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const alvo = document.getElementById('contato');
       if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-      if (campoRetirada && !campoRetirada.value) {
+      if (campoRetirada && !isoDe(campoRetirada)) {
         setTimeout(() => campoRetirada.focus({ preventScroll: true }), 500);
       }
     });
@@ -190,30 +415,30 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  /* ---------- Datas: mínimo e recálculo ---------- */
-  if (campoRetirada && campoDevolucao) {
-    const hoje = hojeISO();
-    campoRetirada.min = hoje;
-    campoDevolucao.min = hoje;
-
+  /* ---------- Mudança de datas ---------- */
+  if (campoRetirada) {
     campoRetirada.addEventListener('change', () => {
-      if (!campoRetirada.value) return;
-      campoDevolucao.min = campoRetirada.value;
-      if (campoDevolucao.value && campoDevolucao.value < campoRetirada.value) {
+      atualizarMinimos();
+
+      const r = isoDe(campoRetirada);
+      const d = isoDe(campoDevolucao);
+      if (r && d && d < r) {
+        delete campoDevolucao.dataset.iso;
         campoDevolucao.value = '';
       }
+
       calcularTotal();
     });
+  }
 
+  if (campoDevolucao) {
     campoDevolucao.addEventListener('change', calcularTotal);
   }
 
+  atualizarMinimos();
+
   /* ---------- Formulário -> WhatsApp ---------- */
-  const formatarData = (valor) => {
-    if (!valor) return '-';
-    const [a, m, d] = valor.split('-');
-    return `${d}/${m}/${a}`;
-  };
+  const formatarData = (iso) => paraBR(iso) || '-';
 
   if (form) {
     form.addEventListener('submit', (e) => {
@@ -222,10 +447,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const dados = new FormData(form);
       const nome = (dados.get('nome') || '').trim();
-      const retirada = dados.get('retirada');
-      const devolucao = dados.get('devolucao');
       const categoria = dados.get('categoria');
       const obs = (dados.get('obs') || '').trim();
+      const retirada = isoDe(campoRetirada);
+      const devolucao = isoDe(campoDevolucao);
 
       if (!nome || !retirada || !devolucao || !categoria) {
         msg.textContent = 'Preencha nome, carro e datas para continuar.';
@@ -267,8 +492,15 @@ document.addEventListener('DOMContentLoaded', () => {
       window.open(url, '_blank', 'noopener');
 
       msg.textContent = 'Abrimos o WhatsApp com sua solicitação.';
+
       form.reset();
-      campoDevolucao.min = hojeISO();
+      [campoRetirada, campoDevolucao].forEach(campo => {
+        if (!campo) return;
+        delete campo.dataset.iso;
+        campo.value = '';
+      });
+      atualizarMinimos();
+
       if (resumo) resumo.hidden = true;
       if (barraTotal) barraTotal.hidden = true;
       document.body.classList.remove('tem-barra');
