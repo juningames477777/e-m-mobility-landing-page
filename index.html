@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>E&amp;M Mobility | Aluguel de Carros Elétricos em João Pessoa</title>
   <meta name="description" content="Aluguel de carros elétricos em João Pessoa. BYD Dolphin Mini, Geely EX2 e BAIC com atendimento 24 horas e reserva pelo WhatsApp." />
+  <meta name="theme-color" content="#0b5cff" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="E&amp;M Mobility | Aluguel de Carros Elétricos em João Pessoa" />
+  <meta property="og:description" content="Frota 100% elétrica, atendimento 24 horas e cálculo do total na hora. Reserva pelo WhatsApp." />
+  <meta property="og:image" content="img/og.jpg" />
+  <meta property="og:locale" content="pt_BR" />
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b5cff'/%3E%3Ctext x='32' y='43' font-family='Arial,Helvetica,sans-serif' font-size='30' font-weight='bold' fill='%23ffffff' text-anchor='middle'%3EE%3C/text%3E%3C/svg%3E" />
+
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -37,7 +47,7 @@
           <h1>Seu próximo carro,<br>elétrico e pronto quando você precisar.</h1>
           <p>
             Na E&amp;M Mobility você aluga carro elétrico com contrato claro, frota revisada
-            e entrega no endereço que combinar. Sem gasto com combustível e sem surpresa no valor final.
+            e entrega no endereço que combinar. Sem gasto com combustível e com o valor calculado antes de você reservar.
           </p>
           <div class="hero__actions">
             <a href="#contato" class="btn btn--accent">Fazer reserva</a>
@@ -45,7 +55,7 @@
           </div>
           <ul class="hero__stats">
             <li><strong>100% elétrico</strong><small>Sem combustível, sem barulho</small></li>
-            <li><strong>Reserva rápida</strong><small>Confirmação pelo WhatsApp</small></li>
+            <li><strong>Total na hora</strong><small>Diárias e valor calculados no site</small></li>
             <li><strong>Atendimento 24h</strong><small>Todos os dias, inclusive feriado</small></li>
           </ul>
         </div>
@@ -80,7 +90,7 @@
                 <li>Automático</li>
               </ul>
               <p class="card__preco"><strong>R$ 149</strong><span>/dia</span></p>
-              <button type="button" class="btn btn--accent btn--full card__select" data-carro="BYD Dolphin Mini">Selecionar e calcular</button>
+              <button type="button" class="btn btn--accent btn--full card__select" data-carro="BYD Dolphin Mini" aria-pressed="false">Selecionar e calcular</button>
             </div>
           </article>
 
@@ -98,7 +108,7 @@
                 <li>Porta-malas amplo</li>
               </ul>
               <p class="card__preco"><strong>R$ 189</strong><span>/dia</span></p>
-              <button type="button" class="btn btn--accent btn--full card__select" data-carro="Geely EX2">Selecionar e calcular</button>
+              <button type="button" class="btn btn--accent btn--full card__select" data-carro="Geely EX2" aria-pressed="false">Selecionar e calcular</button>
             </div>
           </article>
 
@@ -116,7 +126,7 @@
                 <li>Automático</li>
               </ul>
               <p class="card__preco"><strong>R$ 219</strong><span>/dia</span></p>
-              <button type="button" class="btn btn--accent btn--full card__select" data-carro="BAIC">Selecionar e calcular</button>
+              <button type="button" class="btn btn--accent btn--full card__select" data-carro="BAIC" aria-pressed="false">Selecionar e calcular</button>
             </div>
           </article>
         </div>
@@ -154,13 +164,58 @@
           <div class="feature reveal"><h3>Frota elétrica</h3><p>Sem gasto com combustível e com manutenção mais simples.</p></div>
           <div class="feature reveal"><h3>Entrega combinada</h3><p>Levamos o carro até você, conforme a região atendida.</p></div>
           <div class="feature reveal"><h3>Atendimento 24h</h3><p>Reserva e suporte a qualquer hora, todos os dias.</p></div>
-          <div class="feature reveal"><h3>Contrato claro</h3><p>Todas as condições explicadas antes da assinatura.</p></div>
+          <div class="feature reveal"><h3>Contrato claro</h3><p>Todas as condições são apresentadas antes de você fechar.</p></div>
         </div>
       </div>
     </section>
 
+    <!-- CONDIÇÕES -->
+    <section class="section section--alt" id="condicoes">
+      <div class="container">
+        <header class="section__head reveal">
+          <span class="eyebrow">Antes de reservar</span>
+          <h2>Condições da locação</h2>
+          <p>O que você precisa saber antes de fechar — sem informação escondida no contrato.</p>
+        </header>
+
+        <div class="grid grid--3">
+          <div class="condicao reveal">
+            <h3>Documentação</h3>
+            <ul class="specs">
+              <li>CNH válida e dentro do prazo</li>
+              <li>Documento com foto</li>
+              <li>Comprovante de residência</li>
+            </ul>
+          </div>
+
+          <div class="condicao reveal">
+            <h3>Valor da locação</h3>
+            <ul class="specs">
+              <li>O total no site é diária × número de diárias</li>
+              <li>Períodos de semana e mês têm condições próprias</li>
+              <li>O valor final é confirmado antes da retirada</li>
+            </ul>
+          </div>
+
+          <div class="condicao reveal">
+            <h3>Combinações por escrito</h3>
+            <ul class="specs">
+              <li>Caução, quando aplicável, informada antes de fechar</li>
+              <li>Regra de quilometragem definida no contrato</li>
+              <li>Política de devolução e cuidados com o veículo</li>
+            </ul>
+          </div>
+        </div>
+
+        <p class="note reveal">
+          As condições completas são enviadas antes da confirmação da reserva. Em caso de dúvida,
+          fale com a gente pelo WhatsApp — respondemos antes de você pagar qualquer valor.
+        </p>
+      </div>
+    </section>
+
     <!-- CONTATO -->
-    <section class="section section--alt" id="contato">
+    <section class="section" id="contato">
       <div class="container contact">
         <div class="contact__text reveal">
           <span class="eyebrow">Reserva</span>
@@ -171,6 +226,7 @@
           </p>
           <ul class="contact__list">
             <li><strong>WhatsApp</strong> <a href="https://wa.me/5521986650067" target="_blank" rel="noopener">(21) 98665-0067</a></li>
+            <li><strong>Telefone</strong> <a href="tel:+5521986650067">(21) 98665-0067</a></li>
             <li><strong>E-mail</strong> <a href="mailto:eneasjunior2010@gmail.com">eneasjunior2010@gmail.com</a></li>
             <li><strong>Base de retirada</strong> João Pessoa — PB</li>
             <li><strong>Horário</strong> Atendimento 24 horas</li>
@@ -210,7 +266,7 @@
             <div class="resumo__linha"><span>Diária</span><strong id="resumoDiaria">—</strong></div>
             <div class="resumo__linha"><span>Período</span><strong id="resumoDias">—</strong></div>
             <div class="resumo__total"><span>Total estimado</span><strong id="resumoTotal">—</strong></div>
-            <p class="resumo__obs">Estimativa do valor da locação. Caução, taxas e condições adicionais são informados na confirmação.</p>
+            <p class="resumo__obs">Cálculo de diária × período. Caução, regra de quilometragem e demais condições são informadas antes da confirmação.</p>
           </div>
 
           <div class="field">
@@ -226,6 +282,20 @@
 
   </main>
 
+  <a class="whatsapp-float" href="https://wa.me/5521986650067?text=Ol%C3%A1%2C%20E%26M%20Mobility!%20Quero%20informa%C3%A7%C3%B5es%20sobre%20loca%C3%A7%C3%A3o." target="_blank" rel="noopener" aria-label="Falar no WhatsApp">
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm0 18.15c-1.5 0-2.97-.4-4.25-1.16l-.3-.18-3.12.82.83-3.04-.2-.31a8.22 8.22 0 0 1-1.26-4.37c0-4.54 3.7-8.24 8.24-8.24s8.24 3.7 8.24 8.24-3.7 8.24-8.18 8.24zm4.52-6.16c-.25-.12-1.47-.72-1.7-.8-.23-.09-.4-.13-.57.12-.17.25-.65.8-.8.97-.15.17-.29.19-.54.06-.25-.12-1.06-.39-2.02-1.24-.75-.67-1.25-1.49-1.4-1.74-.15-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.12-.15.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.12-.57-1.37-.78-1.87-.21-.5-.42-.43-.57-.43h-.49c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1s.9 2.44 1.03 2.61c.12.17 1.77 2.83 4.3 3.86.6.26 1.07.41 1.44.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.28z"/>
+    </svg>
+  </a>
+
+  <div class="barra-total" id="barraTotal" hidden>
+    <div class="barra-total__info">
+      <strong id="barraTotalValor">—</strong>
+      <small id="barraTotalDetalhe">—</small>
+    </div>
+    <a href="#contato" class="btn btn--accent">Reservar</a>
+  </div>
+
   <footer class="footer">
     <div class="container footer__inner">
       <div>
@@ -235,9 +305,23 @@
       <nav class="footer__nav">
         <a href="#frota">Frota</a>
         <a href="#como-funciona">Como funciona</a>
+        <a href="#condicoes">Condições</a>
         <a href="#contato">Contato</a>
       </nav>
     </div>
+
+    <div class="container footer__privacidade">
+      <details>
+        <summary>Privacidade e uso de dados</summary>
+        <p>
+          Os dados informados no formulário (nome e datas de locação) são usados apenas para
+          responder à sua solicitação de reserva e não são compartilhados com terceiros para
+          fins de publicidade. Para solicitar correção ou exclusão dos seus dados, escreva para
+          <a href="mailto:eneasjunior2010@gmail.com">eneasjunior2010@gmail.com</a>.
+        </p>
+      </details>
+    </div>
+
     <div class="container footer__bottom">
       <small>© <span id="ano"></span> E&amp;M Mobility. Todos os direitos reservados.</small>
     </div>

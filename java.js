@@ -66,17 +66,27 @@ document.addEventListener('DOMContentLoaded', () => {
   const resumoDias = document.getElementById('resumoDias');
   const resumoTotal = document.getElementById('resumoTotal');
 
-  /* Preços lidos dos próprios cards (fonte única) */
-  const PRECOS = {};
-  document.querySelectorAll('.card[data-carro][data-diaria]').forEach(card => {
-    PRECOS[card.dataset.carro] = Number(card.dataset.diaria) || 0;
-  });
+  const barraTotal = document.getElementById('barraTotal');
+  const barraTotalValor = document.getElementById('barraTotalValor');
+  const barraTotalDetalhe = document.getElementById('barraTotalDetalhe');
 
   const formatarBRL = (valor) => valor.toLocaleString('pt-BR', {
     style: 'currency',
     currency: 'BRL',
     minimumFractionDigits: 0,
     maximumFractionDigits: 0
+  });
+
+  /* ---------- Fonte única de preço: data-diaria ---------- */
+  const PRECOS = {};
+  document.querySelectorAll('.card[data-carro][data-diaria]').forEach(card => {
+    const carro = card.dataset.carro;
+    const diaria = Number(card.dataset.diaria) || 0;
+    PRECOS[carro] = diaria;
+
+    /* Sincroniza o preço exibido no card com o valor usado no cálculo */
+    const alvo = card.querySelector('.card__preco strong');
+    if (alvo && diaria) alvo.textContent = formatarBRL(diaria);
   });
 
   /* Data mínima = hoje (fuso local do visitante) */
@@ -105,10 +115,10 @@ document.addEventListener('DOMContentLoaded', () => {
     return Math.max(1, diff);
   };
 
-  /* ---------- Resumo em tempo real ---------- */
-  const calcularTotal = () => {
-    if (!resumo) return null;
+  const textoDias = (dias) => dias === 1 ? '1 diária' : `${dias} diárias`;
 
+  /* ---------- Resumo + barra fixa ---------- */
+  const calcularTotal = () => {
     const carro = selectCarro ? selectCarro.value : '';
     const diaria = PRECOS[carro];
     const dias = calcularDias(
@@ -116,23 +126,36 @@ document.addEventListener('DOMContentLoaded', () => {
       campoDevolucao ? campoDevolucao.value : ''
     );
 
-    if (!diaria || !dias) {
-      resumo.hidden = true;
+    const valido = Boolean(diaria) && dias > 0;
+
+    if (!valido) {
+      if (resumo) resumo.hidden = true;
+      if (barraTotal) barraTotal.hidden = true;
+      document.body.classList.remove('tem-barra');
       return null;
     }
 
     const total = diaria * dias;
 
-    resumoCarro.textContent = carro;
-    resumoDiaria.textContent = `${formatarBRL(diaria)} /dia`;
-    resumoDias.textContent = dias === 1 ? '1 diária' : `${dias} diárias`;
-    resumoTotal.textContent = formatarBRL(total);
-    resumo.hidden = false;
+    if (resumo) {
+      resumoCarro.textContent = carro;
+      resumoDiaria.textContent = `${formatarBRL(diaria)} /dia`;
+      resumoDias.textContent = textoDias(dias);
+      resumoTotal.textContent = formatarBRL(total);
+      resumo.hidden = false;
+    }
+
+    if (barraTotal) {
+      barraTotalValor.textContent = formatarBRL(total);
+      barraTotalDetalhe.textContent = `${carro} · ${textoDias(dias)}`;
+      barraTotal.hidden = false;
+      document.body.classList.add('tem-barra');
+    }
 
     return { carro, diaria, dias, total };
   };
 
-  /* ---------- Botões "Selecionar e calcular" dos cards ---------- */
+  /* ---------- Botões "Selecionar e calcular" ---------- */
   const botoesCarro = document.querySelectorAll('.card__select');
 
   const marcarSelecionado = (carro) => {
@@ -145,7 +168,6 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   botoesCarro.forEach(botao => {
-    botao.setAttribute('aria-pressed', 'false');
     botao.addEventListener('click', () => {
       const carro = botao.dataset.carro;
       if (selectCarro) selectCarro.value = carro;
@@ -248,6 +270,8 @@ document.addEventListener('DOMContentLoaded', () => {
       form.reset();
       campoDevolucao.min = hojeISO();
       if (resumo) resumo.hidden = true;
+      if (barraTotal) barraTotal.hidden = true;
+      document.body.classList.remove('tem-barra');
       marcarSelecionado('');
     });
   }
